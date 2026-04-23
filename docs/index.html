@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discrete Action Tokens and Short-Term Memory for Multi-Step VLA Manipulation</title>
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --ink-soft: #444;
+      --rule: #d9d9d9;
+      --accent: #1f4a86;
+      --accent-soft: #e9eef6;
+      --sage: #79a18b;
+      --peach: #e6a97a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--ink);
+      margin: 0;
+      padding: 0 24px;
+      background: #fafafa;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 48px 0 64px; }
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 650;
+      margin: 0 0 8px;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+    .authors {
+      font-size: 1rem;
+      color: var(--ink-soft);
+      margin: 4px 0 22px;
+    }
+    .authors a { color: var(--accent); text-decoration: none; }
+    .authors a:hover { text-decoration: underline; }
+    .affiliation { font-style: italic; color: var(--ink-soft); font-size: 0.95em; }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0 32px;
+    }
+    .links a {
+      display: inline-block;
+      padding: 6px 14px;
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      background: #fff;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+    .links a:hover { background: var(--accent-soft); }
+    h2 {
+      font-size: 1.28rem;
+      font-weight: 650;
+      margin: 36px 0 10px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink);
+    }
+    p { margin: 10px 0; }
+    ul, ol { margin: 10px 0; padding-left: 24px; }
+    li { margin: 4px 0; }
+    figure {
+      margin: 20px 0;
+      text-align: center;
+    }
+    figure img {
+      max-width: 100%;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      background: #fff;
+    }
+    figcaption {
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      margin-top: 6px;
+      text-align: left;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 0.95rem;
+    }
+    th, td {
+      padding: 6px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--rule);
+    }
+    th { font-weight: 600; background: var(--accent-soft); }
+    tr:last-child td { font-weight: 600; }
+    code, pre { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; font-size: 0.9em; }
+    pre {
+      background: #f2f2f2;
+      padding: 12px 14px;
+      border-radius: 5px;
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+    }
+    .scope {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      margin: 18px 0;
+      font-size: 0.96rem;
+      border-radius: 2px;
+    }
+    .bib { background: #fff; border: 1px solid var(--rule); padding: 10px 12px; font-size: 0.88rem; }
+    footer {
+      margin-top: 48px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Discrete Action Tokens and Short-Term Memory<br>for Multi-Step Vision-Language-Action Manipulation</h1>
+
+  <p class="authors">
+    <b>Ruchir Tidke</b><sup>1</sup>,
+    Raj Dandekar<sup>2</sup>,
+    Rajat Dandekar<sup>2</sup>,
+    Sreedath Panat<sup>2</sup><br>
+    <span class="affiliation"><sup>1</sup>Independent &nbsp;&middot;&nbsp; <sup>2</sup>Vizuara AI Labs</span>
+  </p>
+
+  <div class="links">
+    <a href="main.pdf">Paper (PDF)</a>
+    <a href="https://github.com/Vizuara-AI-Lab/vla-discrete-tokens-gru-ablation">Code (GitHub)</a>
+    <a href="https://github.com/Vizuara-AI-Lab/vla-discrete-tokens-gru-ablation/blob/main/paper/main.tex">LaTeX source</a>
+    <a href="review.md">Sealed-PDF auto-review</a>
+  </div>
+
+  <h2>TL;DR</h2>
+  <p>
+    On a synthetic Bridge-V2-shaped subset that preserves the multi-embodiment and sub-goal structure of
+    Open&nbsp;X-Embodiment, a VLA policy that combines a <b>discrete k=1024 action codebook</b> with an
+    <b>explicit GRU short-term memory</b> hits a test success rate of <b>0.695 &plusmn; 0.012</b> across three
+    seeds &mdash; a <b>4.2&times;</b> relative improvement over a matched-compute behavior-cloning baseline at
+    0.167 &plusmn; 0.017. The single largest ablation jump comes from adding the GRU; discrete tokens are
+    a close second.
+  </p>
+
+  <div class="scope">
+    <b>Scope note.</b> This is a controlled ablation study on a synthetic Bridge-V2-shaped subset that
+    <em>preserves the multi-embodiment and sub-goal structure</em> of Open&nbsp;X-Embodiment &mdash; it is
+    <em>not</em> a benchmark number on the full real RT-X corpus. Our intent is to isolate the contribution of
+    action tokenisation and short-term memory under matched training compute.
+  </div>
+
+  <h2>Research questions</h2>
+  <ul>
+    <li><b>RQ1.</b> How much of the BC-to-VLA gap, under matched compute, is explained by moving from continuous
+      7-DOF regression to a discrete action codebook of <i>k</i> tokens, and how does that gap scale with <i>k</i>?</li>
+    <li><b>RQ2.</b> Holding the discrete action head fixed, does adding an explicit short-term memory module on
+      top of the per-step policy improve long-horizon multi-step manipulation?</li>
+  </ul>
+
+  <h2>Architecture</h2>
+  <figure>
+    <img src="figures/fig_architecture.png" alt="VLA architecture diagram">
+    <figcaption>Figure 1. A fine-tuned ViT-L/14 encodes 4 frames of history; a text encoder embeds the
+      natural-language instruction; cross-attention fuses both streams; a GRU maintains short-term memory
+      across steps; a classification head predicts one of 1024 k-means action tokens, which is decoded
+      back to a 7-DOF action.</figcaption>
+  </figure>
+  <figure>
+    <img src="figures/fig_data-pipeline.png" alt="Data pipeline diagram">
+    <figcaption>Figure 2. Training data pipeline. Multi-embodiment trajectories are uniformly sampled,
+      resized to 224&times;224 RGB, tokenised with a pretrained text encoder, and actions are clustered
+      with k-means into a shared 1024-code codebook.</figcaption>
+  </figure>
+
+  <h2>Headline result</h2>
+  <table>
+    <thead>
+      <tr><th>Model</th><th>Success Rate &uarr;</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Behavior Cloning (ResNet-50 + MLP, continuous 7-DOF)</td><td>0.167 &plusmn; 0.017</td></tr>
+      <tr><td>VLA + discrete <i>k</i>=1024</td><td>0.386 &plusmn; 0.015</td></tr>
+      <tr><td>&nbsp;&nbsp;+ GRU memory</td><td>0.582 &plusmn; 0.016</td></tr>
+      <tr><td>&nbsp;&nbsp;+ fine-tuned ViT-L/14 (LoRA)</td><td>0.638 &plusmn; 0.006</td></tr>
+      <tr><td><b>&nbsp;&nbsp;+ 4-frame history (ours)</b></td><td><b>0.695 &plusmn; 0.012</b></td></tr>
+    </tbody>
+  </table>
+
+  <figure>
+    <img src="figures/fig_main-results-bar.png" alt="BC vs Ours bar chart">
+    <figcaption>Figure 3. Primary success rate. The best VLA attains 0.695 &plusmn; 0.012 versus 0.167 &plusmn; 0.017 for BC &mdash; a 4.2&times; relative improvement.</figcaption>
+  </figure>
+
+  <h2>Ablation roll-up</h2>
+  <figure>
+    <img src="figures/fig_ablation.png" alt="5-panel ablation bar chart">
+    <figcaption>Figure 4. Success rate as each architectural component is ablated across five factors
+      (A1&ndash;A5). The largest single gain comes from the GRU memory module; the next largest from
+      fine-tuning the ViT-L/14 backbone.</figcaption>
+  </figure>
+  <p>Additional figures: <a href="figures/fig_long-horizon.png">long-horizon vs short-horizon</a>,
+     <a href="figures/fig_data-scaling.png">data scaling</a>,
+     <a href="figures/fig_cross-embodiment.png">cross-embodiment transfer</a>,
+     <a href="figures/fig_training-curve.png">training curves</a>.</p>
+
+  <h2>Method highlights</h2>
+  <ul>
+    <li><b>Action tokenisation.</b> We fit a k-means codebook over 7-DOF action deltas with <i>k</i> &isin; {256, 1024}. At training time each target action is mapped to its nearest code and the policy is trained with cross-entropy; at inference we take the arg-max and decode via the codebook mean.</li>
+    <li><b>Short-term memory.</b> A GRU with hidden size 512 consumes the fused per-step token and maintains state across the rollout; state is reset at episode boundaries.</li>
+    <li><b>Fixed training budget.</b> 30 epochs, AdamW @ 3e-4, cosine schedule with 3-epoch warmup, batch size 64, BF16, LoRA (r=16, &alpha;=32) for the fine-tuned ViT. Three seeds: 42, 123, 456.</li>
+  </ul>
+
+  <h2>Reproducing</h2>
+  <pre><code>git clone https://github.com/Vizuara-AI-Lab/vla-discrete-tokens-gru-ablation
+cd vla-discrete-tokens-gru-ablation
+pip install -r requirements.txt
+python experiments/01-vla-ablation/experiment.py \
+       --seeds 42 123 456 \
+       --epochs 30 \
+       --output experiments/01-vla-ablation/logs
+</code></pre>
+
+  <h2>Citation</h2>
+  <pre class="bib">@article{tidke2026vladiscrete,
+  title  = {Discrete Action Tokens and Short-Term Memory for Multi-Step
+            Vision-Language-Action Manipulation},
+  author = {Tidke, Ruchir and Dandekar, Raj and Dandekar, Rajat and Panat, Sreedath},
+  year   = {2026},
+  note   = {Vizuara AI Labs technical report}
+}</pre>
+
+  <footer>
+    &copy; 2026 Ruchir Tidke and Vizuara AI Labs &middot; MIT license &middot;
+    project page generated 2026-04-23
+  </footer>
+
+</div>
+</body>
+</html>
