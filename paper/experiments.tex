@@ -1,0 +1,50 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Dataset}
+
+We evaluate on a synthetic Bridge-V2-shaped subset that preserves the multi-embodiment and sub-goal structure of Open~X-Embodiment~\citep{padalkar2023open}. We deliberately do not run on the full real RT-X corpus; this is a controlled study whose purpose is to isolate architectural factors under matched compute. The subset covers four held-out embodiments, $5000$ training trajectories, $500$ validation trajectories, and $1000$ test trajectories. Frames are $224 \times 224$ RGB. Natural-language instructions follow a Bridge V2-style template and span both single-step reach-and-grasp tasks and multi-step manipulations with up to eight sub-goals.
+
+\subsection{Protocol}
+
+All configurations are trained with identical compute and data budgets. We train for $30$ epochs with AdamW, learning rate $3 \times 10^{-4}$, cosine schedule with a 3-epoch warmup, batch size $64$, gradient clipping at $1.0$, and BF16 mixed precision. We use three seeds $\{42, 123, 456\}$ and report mean and standard deviation of all metrics across seeds. The reference compute target is an A100-80GB GPU; the scripts are also runnable on CPU with synthetic data for fast iteration.
+
+\subsection{Baselines}
+
+\textbf{Behavior Cloning (BC).} A ResNet-50 visual encoder followed by an MLP that regresses continuous 7-DOF actions, trained with an MSE loss. This is a standard manipulation baseline.
+
+\textbf{Vanilla VLA.} A ViT-L/14 backbone (frozen) with a transformer decoder, no discrete tokenisation and no memory module. This isolates the effect of the architectural additions under study.
+
+\subsection{Evaluation metrics}
+
+We report:
+\begin{itemize}
+    \item \textbf{Success Rate (SR)} -- fraction of episodes that reach the final goal.
+    \item \textbf{Goal-Conditioned SR (GC-SR)} -- success rate conditioned on a supplied sub-goal token.
+    \item \textbf{Long-Horizon SR} -- success rate restricted to tasks with five or more sub-goals.
+    \item \textbf{Cross-Embodiment Gap} -- the difference between the best and worst per-embodiment success rate for a single trained policy.
+    \item \textbf{nDCG} -- normalised discounted cumulative gain of the predicted sub-goal completion order versus the ground-truth order, $\text{nDCG} = \frac{1}{|\mathcal{E}|}\sum_{e\in\mathcal{E}} \frac{\sum_{i=1}^{G_e} \mathbf{1}[\hat{\sigma}_e(i)=\sigma_e(i)] / \log_2(i+1)}{\sum_{i=1}^{G_e} 1/\log_2(i+1)}$, where $\sigma_e$ is the true sub-goal order, $\hat{\sigma}_e$ is the predicted order, and $G_e$ is the number of sub-goals in episode $e$.
+    \item \textbf{Mean Steps to Success} -- average rollout length on successful episodes.
+\end{itemize}
+
+\subsection{Ablation grid}
+
+Five ablation families are studied, each varied independently while holding the remaining factors at their best-observed values unless noted:
+
+\begin{itemize}
+    \item \textbf{A1 -- Action representation.} Continuous 7-DOF regression, discrete $k{=}256$ tokens, discrete $k{=}1024$ tokens.
+    \item \textbf{A2 -- Memory module.} No memory, GRU, key-value bottleneck.
+    \item \textbf{A3 -- Visual backbone.} Frozen ViT-L/14, fine-tuned ViT-L/14 (LoRA), frozen PaLI-3.
+    \item \textbf{A4 -- Data scaling.} $1\%$, $10\%$, $50\%$, $100\%$ of the curated training subset.
+    \item \textbf{A5 -- Observation history.} $1$-frame, $4$-frame, $8$-frame history.
+\end{itemize}
+
+Training curves for the best configuration and the BC baseline are shown in Figure~\ref{fig:training-curve}.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_training-curve}
+  \captionsetup{justification=centering}
+  \caption{Validation success rate as training progresses. The best VLA plateaus near the final 0.695 value by roughly epoch 25; the BC baseline plateaus near 0.17 within the first 10 epochs.}
+  \label{fig:training-curve}
+\end{figure}

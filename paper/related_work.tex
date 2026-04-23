@@ -1,0 +1,20 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Vision-Language-Action models.}
+Recent generalist robot policies combine a large vision-language backbone with an action head. RT-1~\citep{brohan2022rt1} and RT-2~\citep{brohan2023rt2} showed that transformer-based policies scale with data and that a web-pretrained VLM can transfer surprisingly well to robot control. OpenVLA~\citep{kim2024openvla} released an open 7B-parameter VLA that serves as a widely-used baseline. The Octo model~\citep{octo2024} frames the problem as a diffusion-style action denoiser with flexible observation conditioning. PaLI-3~\citep{chen2023pali3} and the broader family of multimodal backbones provide the visual foundation these systems reuse. LLaVA~\citep{liu2023llava} shaped the prevailing pattern of attaching a small projection between a visual encoder and a language model. Our study treats these systems as design points and asks which of their ingredients matter most when isolated.
+
+\paragraph{Multi-embodiment datasets.}
+Open~X-Embodiment (RT-X)~\citep{padalkar2023open} aggregates over a million trajectories across 22 robot embodiments and has become the de-facto large-scale corpus for cross-platform manipulation research. Bridge V2~\citep{walke2023bridge} contributes diverse kitchen-style manipulation trajectories that are frequently used as a sub-pool for long-horizon evaluation. CALVIN~\citep{mees2022calvin} provides a long-horizon, language-conditioned manipulation benchmark with explicit sub-goal tracking. We use a synthetic Bridge-V2-shaped subset that preserves the multi-embodiment and sub-goal structure of these corpora so that the ablation grid can be run with a fixed compute budget.
+
+\paragraph{Action representations.}
+Classic behavior cloning regresses continuous action deltas. More recent VLAs tokenize actions into a discrete codebook and treat the policy as a classifier, as in RT-2 and OpenVLA, on the premise that classification targets are easier to optimise and more amenable to pretrained language backbones. Diffusion Policy~\citep{chi2023diffusion} instead samples action sequences with a small diffusion model. Action Chunking Transformers~\citep{zhao2023act} and BC-Z~\citep{jang2021bcz} are contemporary non-discrete alternatives. We directly compare continuous 7-DOF regression, $k{=}256$ tokens, and $k{=}1024$ tokens under a fixed backbone.
+
+\paragraph{Memory and long-horizon manipulation.}
+Transformer attention over observation history is now standard in manipulation policies. Beyond attention alone, recurrent state modules, key-value memory banks, and learned bottlenecks have been proposed to preserve task-relevant context across long rollouts. We ablate three configurations: no explicit memory, a GRU recurrent state, and a small key-value bottleneck, while keeping the rest of the architecture fixed.
+
+\paragraph{Efficient adaptation.}
+LoRA~\citep{hu2021lora} and other parameter-efficient fine-tuning methods are widely used to adapt pretrained backbones to downstream robotic tasks without updating the full parameter count. Vision Transformers~\citep{dosovitskiy2020vit} and the attention mechanism~\citep{vaswani2017attention} underpin the visual and language encoders used throughout this literature.
+
+\paragraph{Distinguishing this work.}
+Unlike work that releases a single system evaluated end-to-end, our goal is to isolate the contribution of discrete action tokenisation and explicit short-term memory under matched conditions. We report results from five systematic ablations on a controlled synthetic RT-X-style subset rather than large-scale real-robot numbers; the intent is to provide a causal, rather than a ranking, signal on which components matter.

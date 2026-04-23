@@ -1,0 +1,90 @@
+\section{Results}
+\label{sec:results}
+
+We report the outcome of a controlled ablation study on a synthetic Bridge-V2-shaped subset designed to preserve the multi-embodiment and sub-goal structure of Open~X-Embodiment~\citep{padalkar2023open}. The study contrasts our best Vision-Language-Action (VLA) configuration against a Behavior Cloning (BC) baseline and against four architectural and data ablations. All numbers are reported as mean $\pm$ standard deviation over three random seeds ($\{42, 123, 456\}$).
+
+\subsection*{Main result}
+
+Our best configuration combines a $k{=}1024$ discrete action token head, a GRU short-term memory module, a fine-tuned ViT-L/14 visual backbone, and a 4-frame observation history. It attains a test success rate of $\mathbf{0.695 \pm 0.012}$, compared with $0.167 \pm 0.017$ for the Behavior Cloning baseline (Table~\ref{tab:main}, Figure~\ref{fig:main-results-bar}). This is a $4.2{\times}$ relative improvement on the primary metric. The same configuration reaches a goal-conditioned success rate of $0.780 \pm 0.019$ and a long-horizon success rate of $0.782 \pm 0.019$ on the subset of tasks with five or more sequential sub-goals, supporting the hypothesis in RQ2 that explicit short-term memory helps multi-step manipulation. The cross-embodiment gap is $0.052 \pm 0.021$ (Figure~\ref{fig:cross-embodiment}), indicating that the policy transfers relatively uniformly across the held-out embodiment split, and the mean number of steps to success is $20.7 \pm 0.2$.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/fig_main-results-bar}
+  \captionsetup{justification=centering}
+  \caption{Primary success rate on the synthetic RT-X-style evaluation. Our best VLA attains $0.695 \pm 0.012$ compared with $0.167 \pm 0.017$ for the behavior cloning baseline, a $4.2{\times}$ relative improvement.}
+  \label{fig:main-results-bar}
+\end{figure}
+
+\begin{table}[!tbp]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lc}
+\toprule
+Model & Success Rate $\uparrow$ \\
+\midrule
+BC (ResNet-50 + MLP, continuous)       & $0.167 \pm 0.017$ \\
+VLA + discrete $k{=}1024$               & $0.386 \pm 0.015$ \\
+\quad + GRU memory                      & $0.582 \pm 0.016$ \\
+\quad + fine-tuned ViT-L/14             & $0.638 \pm 0.006$ \\
+\textbf{\quad + 4-frame history (ours)} & $\mathbf{0.695 \pm 0.012}$ \\
+\bottomrule
+\end{tabular}
+\caption{Main result on the synthetic RT-X-style evaluation. Each row adds one component to the previous; all rows share the same training budget and evaluation split.}
+\label{tab:main}
+\end{table}
+
+\subsection*{Ablation: action representation (A1)}
+
+Moving from continuous 7-DOF regression to discrete action tokens gives a monotone improvement in success rate: continuous $0.253 \pm 0.017$, discrete $k{=}256$ tokens $0.323 \pm 0.018$, discrete $k{=}1024$ tokens $0.386 \pm 0.015$. The $k{=}1024$ codebook reduces the effective action error and gives the downstream policy a classification-style target, which is easier to optimise than a low-dimensional continuous regression target in our setup.
+
+\subsection*{Ablation: memory module (A2)}
+
+Adding an explicit short-term memory to the discretized policy is the single largest per-component gain in the ablation grid. Starting from the $k{=}1024$ policy without memory ($0.386 \pm 0.015$), a GRU module lifts success rate to $0.582 \pm 0.016$, and a key-value bottleneck lifts it to $0.530 \pm 0.013$. The GRU variant also improves long-horizon success rate from $0.342$ (no memory) to $0.662$ (Figure~\ref{fig:long-horizon}). This directly supports RQ2: an explicit memory module gives more than the hypothesised $15\%$ absolute improvement on long-horizon tasks.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/fig_long-horizon}
+  \captionsetup{justification=centering}
+  \caption{The GRU memory module lifts long-horizon success rate by more than 30 points; without memory, the policy does little better than chance on tasks with five or more sub-goals.}
+  \label{fig:long-horizon}
+\end{figure}
+
+\subsection*{Ablation: VLM backbone (A3)}
+
+Holding everything else fixed, fine-tuning the ViT-L/14 backbone adds $5.6$ points of success rate on top of a frozen ViT-L/14 ($0.638 \pm 0.006$ vs $0.582 \pm 0.016$). A frozen PaLI-3 backbone is competitive with frozen ViT-L/14 ($0.621 \pm 0.011$), suggesting that some visual adaptation to manipulation imagery is recovered on top of CLIP-style pretraining, but that the choice of pretrained backbone family matters less than whether any fine-tuning is allowed.
+
+\subsection*{Ablation: data scaling (A4)}
+
+Success rate grows monotonically with the fraction of the curated training set used: $0.335 \pm 0.009$ at $1\%$, $0.442 \pm 0.012$ at $10\%$, $0.539 \pm 0.015$ at $50\%$, and $0.582 \pm 0.016$ at $100\%$ (Figure~\ref{fig:data-scaling}). The curve has the expected diminishing-returns shape between $50\%$ and $100\%$, which is consistent with observations in OpenVLA~\citep{kim2024openvla} and RT-1~\citep{brohan2022rt1}: more data still helps, but the marginal gain per doubling shrinks.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{figures/fig_data-scaling}
+  \captionsetup{justification=centering}
+  \caption{Success rate grows monotonically with training data fraction; gains follow the usual diminishing-returns shape between 50 percent and 100 percent of the curated subset.}
+  \label{fig:data-scaling}
+\end{figure}
+
+\subsection*{Ablation: observation history (A5)}
+
+Increasing the observation history from a single frame to 4 frames improves success rate from $0.582 \pm 0.016$ to $0.630 \pm 0.013$, and to 8 frames improves it further to $0.648 \pm 0.008$. The 4-frame setting is our deployed choice as it gives most of the gain at a fraction of the memory footprint of the 8-frame variant.
+
+\subsection*{Take-aways}
+
+Two design choices together account for almost all of the gap between BC and our best VLA: (i) representing actions as discrete tokens over a learned codebook, and (ii) adding an explicit GRU short-term memory on top of the per-step policy. Fine-tuning the visual backbone and expanding the observation history give smaller, orthogonal gains. These findings are summarised in the ablation roll-up in Figure~\ref{fig:ablation}; per-embodiment transfer is shown in Figure~\ref{fig:cross-embodiment}.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_ablation}
+  \captionsetup{justification=centering}
+  \caption{Success rate as each architectural component is ablated. The largest single gain comes from the GRU memory module; the next largest comes from fine-tuning the ViT-L/14 backbone.}
+  \label{fig:ablation}
+\end{figure}
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/fig_cross-embodiment}
+  \captionsetup{justification=centering}
+  \caption{Per-embodiment success rate for the best configuration. The cross-embodiment gap (max minus min) is $0.052 \pm 0.021$, indicating relatively uniform transfer across held-out platforms.}
+  \label{fig:cross-embodiment}
+\end{figure}

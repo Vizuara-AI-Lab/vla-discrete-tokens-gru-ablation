@@ -1,0 +1,23 @@
+\section{Introduction}
+\label{sec:intro}
+
+Generalist robot policies trained from large multi-embodiment datasets have emerged as a credible path toward instruction-following manipulation. Work such as RT-1~\citep{brohan2022rt1}, RT-2~\citep{brohan2023rt2}, OpenVLA~\citep{kim2024openvla}, and Octo~\citep{octo2024} has shown that a single Vision-Language-Action (VLA) model can be trained on aggregated datasets spanning tens of robot platforms, and can then follow new natural-language instructions at test time. The release of Open~X-Embodiment (RT-X)~\citep{padalkar2023open} crystallised this direction by aggregating more than one million trajectories across 22 embodiments.
+
+Within this line of work, two design choices are frequently made yet are rarely isolated under matched training budgets. The first is how actions are represented. Some systems regress continuous 7-DOF deltas directly, while others tokenize actions into a fixed discrete codebook and predict a softmax over codes, on the premise that classification targets are easier to optimise. The second is whether an explicit short-term memory is placed on top of the per-step policy. Attention over observation history is standard, but it is not obvious that attention alone preserves the temporal state needed for tasks with many sequential sub-goals. Existing results are often reported under different backbones, datasets, and compute budgets, which makes it hard to attribute gains to either factor in isolation.
+
+We present a controlled ablation study that holds training compute, data, and backbone class fixed and sweeps exactly these two factors, plus three secondary factors (visual backbone choice, data scaling, and observation history length). All experiments are carried out on a synthetic Bridge-V2-shaped subset that preserves the multi-embodiment and sub-goal structure of Open~X-Embodiment. We emphasise up front that this is a controlled study on synthetic RT-X-style data; it is not a benchmark number on the full real corpus.
+
+Concretely we study two research questions:
+\begin{itemize}
+    \item \textbf{RQ1.} How much of the BC-to-VLA gap, under matched compute, is explained by moving from continuous 7-DOF regression to a discrete action codebook of $k$ tokens, and how does that gap scale with $k$?
+    \item \textbf{RQ2.} Holding the discrete action head fixed, does adding an explicit short-term memory module on top of the per-step policy improve long-horizon multi-step manipulation, and by how much?
+\end{itemize}
+
+Our main contributions are:
+\begin{itemize}
+    \item A five-factor ablation grid covering action representation, memory module, visual backbone, data scaling, and observation history, evaluated with success rate, goal-conditioned success rate, long-horizon success rate, cross-embodiment gap, and nDCG, over three seeds.
+    \item A characterisation of which components matter for multi-step manipulation: discretised action tokens and an explicit GRU memory together account for almost all of the gap between behavior cloning and our best VLA.
+    \item A best configuration that reaches a success rate of $0.695 \pm 0.012$, roughly $4.2\times$ the $0.167 \pm 0.017$ of a behavior cloning baseline, with a long-horizon success rate of $0.782 \pm 0.019$ on tasks that contain five or more sub-goals.
+\end{itemize}
+
+The remainder of the paper is organised as follows. Section~\ref{sec:related} situates the work among VLA and long-horizon manipulation research. Section~\ref{sec:method} describes the architecture, action tokenisation, and memory module. Section~\ref{sec:experiments} specifies the dataset construction, training protocol, and evaluation metrics. Section~\ref{sec:results} reports the main result and the five-factor ablation. Section~\ref{sec:conclusion} concludes with limitations and future directions.

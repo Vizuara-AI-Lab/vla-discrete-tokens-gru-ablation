@@ -1,0 +1,58 @@
+\section{Method}
+\label{sec:method}
+
+We describe the Vision-Language-Action architecture, the action tokenisation procedure, and the short-term memory module that together define our best configuration.
+
+\subsection{Architecture overview}
+
+The policy $\pi_\theta(a_t \mid o_{t-H:t}, \ell)$ maps a short history of visual observations $o_{t-H:t}$ and a natural-language instruction $\ell$ to an action $a_t$. Observations are RGB frames resized to $224 \times 224$. The instruction is a short English string describing the current goal. The architecture has four components, shown conceptually in Figure~\ref{fig:architecture}:
+
+\begin{itemize}
+    \item A visual encoder $f_v$ based on ViT-L/14, consuming each of the last $H$ frames independently and emitting per-frame patch tokens.
+    \item A text encoder $f_t$ that maps the instruction to a sequence of token embeddings.
+    \item A transformer decoder with cross-attention over $f_v(o_{t-H:t})$ and $f_t(\ell)$, producing a fused token.
+    \item A GRU memory cell that ingests the fused token at each step and emits a hidden state $h_t$, which is passed to a linear classification head over a discrete action codebook of size $k=1024$. The selected code is decoded back to a 7-DOF action.
+\end{itemize}
+
+We use a single shared codebook across embodiments, rescaled per-robot to the appropriate end-effector ranges at decode time.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_architecture}
+  \captionsetup{justification=centering}
+  \caption{VLA architecture with discrete action tokens and GRU memory. A fine-tuned ViT-L/14 encodes 4 frames of history, a text encoder embeds the natural-language instruction, cross-attention fuses both streams, a GRU maintains short-term memory across steps, and a classification head predicts one of 1024 k-means action tokens which is decoded to a 7-DOF action.}
+  \label{fig:architecture}
+\end{figure}
+
+\subsection{Action tokenisation}
+
+Given the training set of 7-DOF action deltas $\{a^{(i)}\}_{i=1}^N$, we fit a k-means codebook $C = \{c_1, \ldots, c_k\} \subset \mathbb{R}^7$ on the full training pool, with $k \in \{256, 1024\}$. At training time, each target action $a_t$ is mapped to its nearest code $\kappa(a_t) = \arg\min_j \|a_t - c_j\|_2$ and the policy is trained with a cross-entropy objective over the code indices,
+\begin{align*}
+\mathcal{L}_{\text{CE}} = -\sum_{t} \log \pi_\theta(\kappa(a_t) \mid o_{t-H:t}, \ell).
+\end{align*}
+At inference time, we take the arg-max code and decode it via the codebook mean. In the continuous baseline we replace this head with a linear regressor trained with an MSE loss.
+
+\subsection{Short-term memory}
+
+To capture temporal state beyond the $H$-frame observation window, we add a GRU that consumes the fused per-step token $z_t$ and maintains a hidden state $h_t$,
+\begin{align*}
+h_t = \text{GRU}(z_t, h_{t-1}), \qquad
+\pi_\theta(\cdot \mid o_{t-H:t}, \ell) = \text{softmax}(W h_t).
+\end{align*}
+The GRU state is reset at episode boundaries. We also evaluate a key-value bottleneck variant in which a small slot-based memory is written to and read from via attention. The hidden size is $512$ in both variants.
+
+\subsection{Data pipeline}
+
+The synthetic Bridge-V2-shaped subset is built from multi-embodiment trajectories with annotated sub-goals (Figure~\ref{fig:data-pipeline}). We sample trajectories uniformly across the four held-out embodiments, rescale frames, tokenise instructions with the pretrained text encoder, and cluster actions into the shared codebook. Train, validation, and test splits contain $5000$, $500$, and $1000$ trajectories respectively.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_data-pipeline}
+  \captionsetup{justification=centering}
+  \caption{Training data pipeline. Multi-embodiment trajectories are uniformly sampled, rescaled to 224 by 224 RGB, tokenised into language instructions, and actions are clustered by k-means into a shared codebook of 1024 tokens.}
+  \label{fig:data-pipeline}
+\end{figure}
+
+\subsection{Training}
+
+We train with AdamW, learning rate $3 \times 10^{-4}$, cosine schedule with a 3-epoch warmup, batch size $64$, gradient clipping at $1.0$, BF16 mixed precision, and gradient checkpointing for 30 epochs. LoRA~\citep{hu2021lora} is applied with rank $16$ and $\alpha = 32$ when the ViT-L/14 backbone is fine-tuned; the frozen backbone variants keep the LoRA weights at zero. Each configuration is trained on three seeds, $\{42, 123, 456\}$, and we report mean and standard deviation across seeds.
